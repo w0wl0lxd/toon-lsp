@@ -109,7 +109,7 @@ pub fn execute(args: &SymbolsArgs) -> CliResult<()> {
     // Format output based on requested format
     let output = match args.format {
         SymbolsFormat::Tree => format_tree(&symbols, args, 0),
-        SymbolsFormat::Json => format_json(&symbols, args),
+        SymbolsFormat::Json => format_json(&symbols, args)?,
         SymbolsFormat::Flat => format_flat(&symbols, args),
     };
 
@@ -247,13 +247,10 @@ fn format_tree(symbols: &[Symbol], args: &SymbolsArgs, depth: usize) -> String {
 ///
 /// # Returns
 ///
-/// JSON-formatted string with tree structure
-fn format_json(symbols: &[Symbol], _args: &SymbolsArgs) -> String {
+/// JSON-formatted string with tree structure, or `CliError::Json` if serialization fails
+fn format_json(symbols: &[Symbol], _args: &SymbolsArgs) -> CliResult<String> {
     // Preserve tree structure in JSON output
-    serde_json::to_string_pretty(symbols).unwrap_or_else(|e| {
-        eprintln!("JSON serialization error: {e}");
-        "[]".to_string()
-    })
+    Ok(serde_json::to_string_pretty(symbols)?)
 }
 
 /// Format symbols as flat dot-notation paths.
@@ -629,7 +626,7 @@ mod tests {
             positions: false,
         };
 
-        let output = format_json(&symbols, &args);
+        let output = format_json(&symbols, &args).expect("serialize symbols");
         assert!(output.contains("\"name\": \"key\""));
         assert!(output.contains("\"kind\": \"string\""));
         assert!(output.contains("\"path\": \"key\""));
@@ -662,7 +659,7 @@ mod tests {
             positions: false,
         };
 
-        let output = format_json(&symbols, &args);
+        let output = format_json(&symbols, &args).expect("serialize symbols");
         // Should contain nested children in JSON
         assert!(output.contains("\"children\":"));
         assert!(output.contains("\"name\": \"server\""));
