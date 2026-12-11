@@ -22,3 +22,4 @@ mod encode_test;
 mod format_test;
 mod graph_test;
 mod symbols_test;
+mod tracing_test;
